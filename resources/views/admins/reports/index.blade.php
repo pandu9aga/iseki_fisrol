@@ -1,5 +1,6 @@
 @extends('admins.layouts.index')
 
+@section('content')
 <style>
     .table-patrol th,
     .table-patrol td {
@@ -28,8 +29,6 @@
         width: 100px;
     }
 </style>
-
-@section('content')
 <div class="container-fluid">
     <div class="card shadow mb-4">
         <form action="{{ route('nilai.store', ['id' => $patrol->Id_Patrol]) }}" method="POST">

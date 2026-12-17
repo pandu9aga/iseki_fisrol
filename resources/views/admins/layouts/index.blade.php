@@ -142,7 +142,9 @@
                 <!-- End of Topbar -->
 
                 <!-- Page Content -->
-                @yield('content')
+                <div class="pt-3">
+                    @yield('content')
+                </div>
 
             </div>
             <!-- End of Main Content -->
@@ -151,7 +153,7 @@
             <footer class="sticky-footer bg-white">
                 <div class="container my-auto">
                     <div class="copyright text-center my-auto">
-                        <span>Copyright &copy; Iseki 2025</span>
+                        <span>Copyright &copy; Iseki {{ date('Y') }}</span>
                     </div>
                 </div>
             </footer>

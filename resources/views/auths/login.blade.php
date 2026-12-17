@@ -83,23 +83,51 @@
                                 @endforeach
                             </div>
                             @endif
+                            {{-- Tab Switch Admin / Member --}}
+                            <ul class="nav nav-pills nav-justified mb-3" id="loginTabs" role="tablist">
+                                <li class="nav-item">
+                                    <a class="nav-link active" id="tab-admin" data-toggle="pill" href="#formAdmin" role="tab">Admin</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="tab-member" data-toggle="pill" href="#formMember" role="tab">Member</a>
+                                </li>
+                            </ul>
 
-                            {{-- ADMIN LOGIN FORM --}}
-                            <form id="formAdmin" class="user login-form active" method="POST"
-                                action="{{ route('login.admin') }}">
-                                @csrf
-                                <div class="form-group">
-                                    <input name="Username_User" type="text" class="form-control form-control-user"
-                                        placeholder="Username">
-                                </div>
-                                <div class="form-group">
-                                    <input name="Password_User" type="password" class="form-control form-control-user"
-                                        placeholder="Password">
-                                </div>
-                                <button type="submit" class="btn btn-primary btn-user btn-block">
-                                    Login
-                                </button>
-                            </form>
+                            <div class="tab-content">
+                                {{-- ADMIN LOGIN FORM --}}
+                                <form id="formAdmin" class="user tab-pane fade show active" method="POST"
+                                    action="{{ route('login.admin') }}">
+                                    @csrf
+                                    <div class="form-group">
+                                        <input name="Username_User" type="text" class="form-control form-control-user"
+                                            placeholder="Username" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <input name="Password_User" type="password" class="form-control form-control-user"
+                                            placeholder="Password" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-user btn-block">
+                                        Login Admin
+                                    </button>
+                                </form>
+
+                                {{-- MEMBER LOGIN FORM --}}
+                                <form id="formMember" class="user tab-pane fade" method="POST"
+                                    action="{{ route('login.member') }}">
+                                    @csrf
+                                    <div class="form-group">
+                                        <input name="nik" type="text" class="form-control form-control-user"
+                                            placeholder="NIK Member" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <input name="password" type="password" class="form-control form-control-user"
+                                            placeholder="Password" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-user btn-block">
+                                        Login Member
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -39,7 +39,32 @@ class TemuanController extends Controller
             $query->where('pic_proses_nik', $request->filter_pic);
         }
 
-        $temuans = $query->get();
+        $temuans = $query->orderBy('Id_Temuan', 'asc')->get();
+
+        // Hitung nomor urut dinamis (3a, 3b, dst.) dan total kelompok
+        $groupNumbers = [];
+        $groupSubIndex = [];
+        $currentNumber = 0;
+
+        foreach ($temuans as $t) {
+            if ($t->group_id) {
+                if (!isset($groupNumbers[$t->group_id])) {
+                    $currentNumber++;
+                    $groupNumbers[$t->group_id] = $currentNumber;
+                    $groupSubIndex[$t->group_id] = 0;
+                }
+                $letter = chr(97 + $groupSubIndex[$t->group_id]); // a, b, c...
+                $t->display_number = $groupNumbers[$t->group_id] . $letter;
+                $groupSubIndex[$t->group_id]++;
+            } else {
+                $currentNumber++;
+                $t->display_number = (string) $currentNumber;
+            }
+        }
+        $totalGroupedCount = $currentNumber;
+        $groupedTemuans = $temuans->groupBy(function ($item) {
+            return $item->group_id ? 'g_' . $item->group_id : 's_' . $item->Id_Temuan;
+        });
 
         $patrol = Patrol::find($id);
         $patrols = Patrol::all();
@@ -63,7 +88,7 @@ class TemuanController extends Controller
             $p->pic_name = $p->pic_proses_name ?? $p->pic_proses_nik;
         }
 
-        return view('admins.temuans.index', compact('temuans', 'patrol', 'patrols', 'users', 'members', 'uniquePics'));
+        return view('admins.temuans.index', compact('temuans', 'groupedTemuans', 'patrol', 'patrols', 'users', 'members', 'uniquePics', 'totalGroupedCount'));
     }
 
     /**
@@ -186,6 +211,18 @@ class TemuanController extends Controller
 
         $temuan->save();
 
+        // Sinkronisasi penanganan jika temuan berada dalam satu kelompok
+        if ($temuan->group_id) {
+            Temuan::where('group_id', $temuan->group_id)
+                ->where('Id_Temuan', '!=', $temuan->Id_Temuan)
+                ->update([
+                    'Path_Update_Temuan' => $temuan->Path_Update_Temuan,
+                    'Desc_Update_Temuan' => $temuan->Desc_Update_Temuan,
+                    'pic_proses_nik'     => $temuan->pic_proses_nik,
+                    'Status_Temuan'      => $temuan->Status_Temuan,
+                ]);
+        }
+
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -271,6 +308,18 @@ class TemuanController extends Controller
         $temuan->Status_Temuan = $request->input('Status_Temuan') ?? 'Pending';
         $temuan->save();
 
+        // Sinkronisasi penanganan jika temuan berada dalam satu kelompok
+        if ($temuan->group_id) {
+            Temuan::where('group_id', $temuan->group_id)
+                ->where('Id_Temuan', '!=', $temuan->Id_Temuan)
+                ->update([
+                    'Path_Update_Temuan' => $temuan->Path_Update_Temuan,
+                    'Desc_Update_Temuan' => $temuan->Desc_Update_Temuan,
+                    'pic_proses_nik'     => $temuan->pic_proses_nik,
+                    'Status_Temuan'      => $temuan->Status_Temuan,
+                ]);
+        }
+
         return response()->json([
             'success' => true,
             'status' => $temuan->Status_Temuan,
@@ -290,6 +339,18 @@ class TemuanController extends Controller
         }
 
         $temuan->save();
+
+        // Sinkronisasi penanganan jika temuan berada dalam satu kelompok
+        if ($temuan->group_id) {
+            Temuan::where('group_id', $temuan->group_id)
+                ->where('Id_Temuan', '!=', $temuan->Id_Temuan)
+                ->update([
+                    'Path_Update_Temuan' => $temuan->Path_Update_Temuan,
+                    'Desc_Update_Temuan' => $temuan->Desc_Update_Temuan,
+                    'pic_proses_nik'     => $temuan->pic_proses_nik,
+                    'Status_Temuan'      => $temuan->Status_Temuan,
+                ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -312,7 +373,32 @@ class TemuanController extends Controller
             $query->where('pic_proses_nik', $request->filter_pic);
         }
 
-        $temuans = $query->get();
+        $temuans = $query->orderBy('Id_Temuan', 'asc')->get();
+
+        // Hitung nomor urut dinamis (3a, 3b, dst.) dan total kelompok
+        $groupNumbers = [];
+        $groupSubIndex = [];
+        $currentNumber = 0;
+
+        foreach ($temuans as $t) {
+            if ($t->group_id) {
+                if (!isset($groupNumbers[$t->group_id])) {
+                    $currentNumber++;
+                    $groupNumbers[$t->group_id] = $currentNumber;
+                    $groupSubIndex[$t->group_id] = 0;
+                }
+                $letter = chr(97 + $groupSubIndex[$t->group_id]); // a, b, c...
+                $t->display_number = $groupNumbers[$t->group_id] . $letter;
+                $groupSubIndex[$t->group_id]++;
+            } else {
+                $currentNumber++;
+                $t->display_number = (string) $currentNumber;
+            }
+        }
+        $totalGroupedCount = $currentNumber;
+        $groupedTemuans = $temuans->groupBy(function ($item) {
+            return $item->group_id ? 'g_' . $item->group_id : 's_' . $item->Id_Temuan;
+        });
 
         if ($temuans->isEmpty()) {
             return redirect()->back()->with('error', 'Data temuan kosong.');
@@ -390,7 +476,9 @@ class TemuanController extends Controller
 
         // ========== SLIDE TEMUAN ==========
         $slideNumber = 1;
-        foreach ($temuans as $temuan) {
+        foreach ($groupedTemuans as $groupItems) {
+            $temuan = $groupItems->first();
+            $isGroup = $groupItems->count() > 1;
             $slide = $ppt->createSlide();
 
             // Background biru jika status Done
@@ -422,7 +510,30 @@ class TemuanController extends Controller
             $maxImageHeight = 230;
 
             // === GAMBAR KIRI ===
-            if (!empty($temuan->Path_Temuan) && file_exists(public_path('uploads/' . $temuan->Path_Temuan))) {
+            if ($isGroup) {
+                foreach ($groupItems->values() as $idx => $gItem) {
+                    if (!empty($gItem->Path_Temuan) && file_exists(public_path('uploads/' . $gItem->Path_Temuan))) {
+                        list($w, $h) = @getimagesize(public_path('uploads/' . $gItem->Path_Temuan));
+                        if ($w && $h) {
+                            $col = $idx % 2;
+                            $row = intdiv($idx, 2);
+                            $gW = 215;
+                            $gH = (int)($h * ($gW / $w));
+                            if ($gH > 110) {
+                                $gH = 110;
+                                $gW = (int)($w * ($gH / $h));
+                            }
+                            $slide->createDrawingShape()
+                                ->setName('Temuan ' . $gItem->display_number)
+                                ->setPath(public_path('uploads/' . $gItem->Path_Temuan))
+                                ->setWidth($gW)
+                                ->setHeight($gH)
+                                ->setOffsetX($xLeft + ($col * 225))
+                                ->setOffsetY($yImageTop + ($row * 118));
+                        }
+                    }
+                }
+            } elseif (!empty($temuan->Path_Temuan) && file_exists(public_path('uploads/' . $temuan->Path_Temuan))) {
                 list($w, $h) = @getimagesize(public_path('uploads/' . $temuan->Path_Temuan));
                 if ($w && $h) {
                     // ✅ PRIORITASKAN LEBAR, TAPI BATASI TINGGI
@@ -533,7 +644,9 @@ class TemuanController extends Controller
 
         $slideNumber = 1;
 
-        foreach ($temuans as $temuan) {
+        foreach ($groupedTemuans as $groupItems) {
+            $temuan = $groupItems->first();
+            $isGroup = $groupItems->count() > 1;
             $slide = $ppt->createSlide();
 
             // ---------- Background ----------
@@ -615,5 +728,78 @@ class TemuanController extends Controller
         $writer->save($temp_file);
 
         return response()->download($temp_file, $fileName)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Kelompokkan beberapa temuan menjadi satu grup
+     */
+    public function groupTemuans(Request $request, $id)
+    {
+        $request->validate([
+            'temuan_ids'   => 'required|array|min:2',
+        ]);
+
+        $rawIds = collect($request->temuan_ids)
+            ->flatMap(fn($v) => explode(',', (string) $v))
+            ->map(fn($v) => (int) trim($v))
+            ->filter()
+            ->unique();
+
+        // Sertakan juga semua anggota grup yang sudah ada jika salah satu anggotanya dipilih
+        $existingGroupIds = Temuan::where('Id_Patrol', $id)
+            ->whereIn('Id_Temuan', $rawIds)
+            ->whereNotNull('group_id')
+            ->pluck('group_id')
+            ->unique();
+
+        $allIds = Temuan::where('Id_Patrol', $id)
+            ->where(function ($q) use ($rawIds, $existingGroupIds) {
+                $q->whereIn('Id_Temuan', $rawIds);
+                if ($existingGroupIds->isNotEmpty()) {
+                    $q->orWhereIn('group_id', $existingGroupIds);
+                }
+            })
+            ->pluck('Id_Temuan')
+            ->sort()
+            ->values();
+
+        $firstId = $allIds->first();
+
+        Temuan::where('Id_Patrol', $id)
+            ->whereIn('Id_Temuan', $allIds)
+            ->update(['group_id' => $firstId]);
+
+        return response()->json([
+            'success'  => true,
+            'message'  => 'Temuan berhasil dikelompokkan.',
+            'group_id' => $firstId,
+        ]);
+    }
+
+    /**
+     * Pisahkan temuan dari kelompoknya
+     */
+    public function ungroupTemuan($id)
+    {
+        $temuan = Temuan::findOrFail($id);
+        $groupId = $temuan->group_id;
+
+        $temuan->group_id = null;
+        $temuan->save();
+
+        // Jika di grup tersisa 1 item saja, otomatis lepaskan juga
+        if ($groupId) {
+            $remaining = Temuan::where('group_id', $groupId)->get();
+            if ($remaining->count() === 1) {
+                $rem = $remaining->first();
+                $rem->group_id = null;
+                $rem->save();
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Temuan berhasil dipisahkan dari kelompok.',
+        ]);
     }
 }

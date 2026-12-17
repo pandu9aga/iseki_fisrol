@@ -1,9 +1,8 @@
 @extends('users.layouts.index')
 
+@section('content')
 <link href="{{ asset('assets/css/tui-image-editor.css') }}" rel="stylesheet">
 <link href="{{ asset('assets/css/tui-color-picker.css') }}" rel="stylesheet">
-
-@section('content')
 <div class="container-fluid">
     <div class="card border-0 shadow-sm" style="border-radius: 12px;">
         <div class="card-header py-3 bg-white d-flex flex-column align-items-start"

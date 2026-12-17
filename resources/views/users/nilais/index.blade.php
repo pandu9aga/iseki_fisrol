@@ -1,4 +1,7 @@
-@extends('users.layouts.index') <style>
+@extends('users.layouts.index')
+
+@section('content')
+<style>
     /* Semua tabel patrol ukurannya seragam */
     /* Semua tabel patrol ukurannya seragam */
     .table-patrol th,
@@ -38,7 +41,7 @@
     .table-patrol td:nth-child(5) {
         width: 250px;
     }
-</style> @section('content')
+</style>
 <div class="container-fluid">
     <div class="card shadow mb-4">
         <form action="{{ route('user_nilai.store', ['id' => $patrol->Id_Patrol]) }}" method="POST"> @csrf <div
@@ -55,7 +58,17 @@
                             Member: <strong>{{ session('login_name') ?? '-' }}</strong>
                         </p>
 
-                        <table border="1" cellspacing="0" cellpadding="6"
+                        {{-- Standar Poin Mobile (Per Baris ke Bawah) --}}
+                        <div class="d-md-none mb-3 border rounded p-2 bg-white small text-dark">
+                            <div class="fw-bold mb-2 text-primary">Standar Poin:</div>
+                            <div class="mb-1"><span class="badge bg-secondary me-1">0</span> Belum melakukan kegiatan 5S/belum ada usaha sama sekali.</div>
+                            <div class="mb-1"><span class="badge bg-secondary me-1">1</span> Sudah memulai kegiatan 5S tapi masih ada banyak perbaikan major (perbaikan butuh beberapa hari).</div>
+                            <div class="mb-1"><span class="badge bg-secondary me-1">2</span> Sudah memulai kegiatan 5S dengan baik tapi masih perlu sedikit perbaikan major.</div>
+                            <div class="mb-1"><span class="badge bg-secondary me-1">3</span> Sudah melakukan kegiatan 5S dengan baik, hanya perlu perbaikan minor.</div>
+                            <div><span class="badge bg-success me-1">4</span> Sudah melakukan kegiatan 5S dengan sempurna.</div>
+                        </div>
+
+                        <table border="1" cellspacing="0" cellpadding="6" class="d-none d-md-table"
                             style="width:100%; border-collapse: collapse; text-align: center; font-weight:normal; color:#000; background-color:#fff;">
                             <thead>
                                 <tr style="background-color:#f2f2f2; font-weight:bold; color:#000;">

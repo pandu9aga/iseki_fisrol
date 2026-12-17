@@ -64,6 +64,7 @@ class UserTemuanController extends Controller
             'Desc_Temuan'   => $request->Desc_Temuan,
             'Id_Patrol'     => $id,
             'Id_Member'     => $member->id,
+            'nik_penemu'    => $member->nik,
             'Status_Temuan' => 'Pending',
         ]);
 
@@ -208,5 +209,46 @@ class UserTemuanController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Putar gambar temuan (90 / -90 / 180 derajat)
+     */
+    public function updateRotation(Request $request, $id)
+    {
+        $temuan = Temuan::findOrFail($id);
+        $angle = (int) $request->input('angle', 90);
+
+        if (!$temuan->Path_Temuan) {
+            return response()->json(['success' => false, 'message' => 'Gambar tidak ditemukan.'], 404);
+        }
+
+        $filePath = public_path('uploads/' . $temuan->Path_Temuan);
+        if (!file_exists($filePath)) {
+            return response()->json(['success' => false, 'message' => 'File gambar tidak ditemukan.'], 404);
+        }
+
+        $imageData = file_get_contents($filePath);
+        $image = @imagecreatefromstring($imageData);
+        if (!$image) {
+            return response()->json(['success' => false, 'message' => 'Gagal membaca gambar.'], 500);
+        }
+
+        // GD imagerotate rotates counter-clockwise, so negate angle for clockwise rotation
+        $rotated = imagerotate($image, -$angle, 0);
+        imagedestroy($image);
+
+        if (!$rotated) {
+            return response()->json(['success' => false, 'message' => 'Gagal memutar gambar.'], 500);
+        }
+
+        imagejpeg($rotated, $filePath, 90);
+        imagedestroy($rotated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Gambar berhasil diputar.',
+            'path'    => asset('uploads/' . $temuan->Path_Temuan) . '?t=' . time(),
+        ]);
     }
 }

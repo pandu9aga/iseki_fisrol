@@ -1,9 +1,8 @@
 @extends('admins.layouts.index')
 
+@section('content')
 <link href="{{ asset('assets/css/tui-image-editor.css') }}" rel="stylesheet">
 <link href="{{ asset('assets/css/tui-color-picker.css') }}" rel="stylesheet">
-
-@section('content')
 <div class="container-fluid">
 
     <div class="card shadow mb-4">

@@ -33,8 +33,8 @@ class NilaiController extends Controller
         $patrol = Patrol::findOrFail($patrolId);
         $user = User::find($userId);
 
-        // Ambil member yang login (misal kamu simpan Id_Employee di session)
-        $member = Member::where('Id_Employee', Session::get('employee_id'))->first();
+        // Ambil member yang login (jika ada)
+        $member = Session::has('employee_id') ? Member::find(Session::get('employee_id')) : null;
 
         // Ambil nilai yang sudah tersimpan (jika ada)
         $nilaiRecord = Nilai::where('Id_Patrol', $patrolId)
@@ -49,25 +49,30 @@ class NilaiController extends Controller
     // Simpan atau update nilai
     public function store(Request $request, $patrolId)
     {
+        $request->validate([
+            'nik'   => 'required|string|max:50',
+            'nilai' => 'required|array',
+        ]);
+
         $userId = Session::get('login_id');
-        $employeeId = Session::get('employee_id');
+        $member = Member::where('nik', $request->nik)->first();
+
+        if (!$member) {
+            return back()->withErrors(['nik' => 'NIK tidak ditemukan di data karyawan.'])->withInput();
+        }
 
         $values = $request->input('nilai'); // array: [index => value]
 
-        if (!$values) {
-            return back()->withErrors(['nilai' => 'Data nilai tidak boleh kosong.']);
-        }
-
-        // Buat atau update record
+        // Buat atau update record berdasarkan Id_Patrol dan Id_Member (NIK penilai)
         Nilai::updateOrCreate(
             [
                 'Id_Patrol' => $patrolId,
-                'Id_User'   => $userId,
+                'Id_Member' => $member->id,
             ],
             [
-                'Id_Patrol' => $patrolId,
-                'Id_User'   => $userId,
-                'Id_Member' => Member::where('Id_Employee', $employeeId)->value('Id_Member'),
+                'Id_Patrol'   => $patrolId,
+                'Id_User'     => $userId,
+                'Id_Member'   => $member->id,
                 'Value_Nilai' => json_encode($values),
             ]
         );

@@ -1,10 +1,9 @@
 @extends('admins.layouts.index')
 
+@section('content')
 <!-- TUI CSS -->
 <link href="{{ asset('assets/css/tui-image-editor.css') }}" rel="stylesheet">
 <link href="{{ asset('assets/css/tui-color-picker.css') }}" rel="stylesheet">
-
-@section('content')
 <div class="container-fluid">
 
     <div class="card shadow mb-4">
@@ -50,9 +49,10 @@
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered datatable" width="100%" cellspacing="0" id="example">
+                <table class="table table-bordered" width="100%" cellspacing="0" id="example">
                     <thead>
                         <tr>
+                            <th style="width: 35px;"><input type="checkbox" id="selectAllTemuan" title="Pilih Semua"></th>
                             <th>No</th>
                             <th>Penemu</th>
                             <th>Foto Temuan</th>
@@ -64,29 +64,67 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($temuans as $index => $temuan)
+                        @foreach ($groupedTemuans as $group)
+                        @php
+                            $temuan = $group->first();
+                            $isGroup = $group->count() > 1;
+                            $index = $loop->index;
+                        @endphp
                         <tr class="{{ $temuan->Status_Temuan == 'Done' ? 'done-row' : '' }}">
-                            <td>{{ $loop->iteration }}</td>
+                            <td>
+                                <input type="checkbox" class="temuan-checkbox" value="{{ $group->pluck('Id_Temuan')->implode(',') }}">
+                            </td>
+                            <td>
+                                @if ($isGroup)
+                                    @foreach ($group as $gItem)
+                                        <div class="mb-1 d-flex align-items-center">
+                                            <span class="badge bg-primary">{{ $gItem->display_number }}</span>
+                                            <button type="button" class="btn btn-xs btn-outline-danger ms-1 ungroup-btn"
+                                                data-id="{{ $gItem->Id_Temuan }}" title="Pisahkan {{ $gItem->display_number }}"
+                                                style="padding: 0 4px; font-size: 0.7rem;">
+                                                <i class="fas fa-unlink"></i>
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                @else
+                                    <span class="fw-bold">{{ $temuan->display_number ?? $loop->iteration }}</span>
+                                @endif
+                            </td>
                             <td class="text-primary">
-                                <div style="max-height: 100px; overflow-y: auto;">
-                                    <b>
-                                        @if ($temuan->nik_penemu)
-                                        {{ $temuan->nik_penemu_name ?? $temuan->nik_penemu }}
-                                        @elseif ($temuan->user && $temuan->user->Id_Type_User == 1)
-                                        {{ $temuan->user->Name_User ?? '-' }}
-                                        @else
-                                        {{ $temuan->member->nama ?? '-' }}
-                                        @endif
-                                    </b>
+                                <div>
+                                    @foreach ($group as $gItem)
+                                        <div class="{{ $isGroup ? 'mb-1' : '' }}">
+                                            @if ($isGroup)<span class="badge bg-secondary me-1">{{ $gItem->display_number }}</span>@endif
+                                            <b>
+                                                @if ($gItem->nik_penemu)
+                                                {{ $gItem->nik_penemu_name ?? $gItem->nik_penemu }}
+                                                @elseif ($gItem->user && $gItem->user->Id_Type_User == 1)
+                                                {{ $gItem->user->Name_User ?? '-' }}
+                                                @else
+                                                {{ $gItem->member->nama ?? '-' }}
+                                                @endif
+                                            </b>
+                                        </div>
+                                    @endforeach
                                 </div>
                             </td>
                             <td>
-                                @if ($temuan->Path_Temuan)
-                                <img src="{{ asset('uploads/' . $temuan->Path_Temuan) }}"
-                                    style="max-height:100px;">
-                                @endif
+                                @foreach ($group as $gItem)
+                                    @if ($gItem->Path_Temuan)
+                                        <div class="{{ $isGroup ? 'mb-2' : '' }}">
+                                            @if ($isGroup)<span class="badge bg-secondary d-block mb-1" style="width: fit-content;">{{ $gItem->display_number }}</span>@endif
+                                            <img src="{{ asset('uploads/' . $gItem->Path_Temuan) }}" style="max-height:100px;">
+                                        </div>
+                                    @endif
+                                @endforeach
                             </td>
-                            <td>{{ $temuan->Desc_Temuan }}</td>
+                            <td>
+                                @foreach ($group as $gItem)
+                                    <div class="{{ $isGroup ? 'mb-1' : '' }}">
+                                        @if ($isGroup)<b>[{{ $gItem->display_number }}]</b> @endif{{ $gItem->Desc_Temuan }}
+                                    </div>
+                                @endforeach
+                            </td>
                             <td>
                                 @if ($temuan->Path_Update_Temuan)
                                 <img src="{{ asset('uploads/' . $temuan->Path_Update_Temuan) }}"
@@ -104,9 +142,20 @@
                                 </div>
                             </td>
                             <td>
+                                @php
+                                    $groupItemsData = $group->map(function($g) {
+                                        return [
+                                            'number' => $g->display_number,
+                                            'penemu' => $g->nik_penemu ? ($g->nik_penemu_name ?? $g->nik_penemu) : ($g->user && $g->user->Id_Type_User == 1 ? ($g->user->Name_User ?? '-') : ($g->member->nama ?? '-')),
+                                            'foto'   => $g->Path_Temuan ? asset('uploads/' . $g->Path_Temuan) : null,
+                                            'desc'   => $g->Desc_Temuan,
+                                        ];
+                                    })->values();
+                                @endphp
                                 <button type="button" class="btn btn-success view-temuan" data-bs-toggle="modal"
                                     data-bs-target="#viewTemuanModal" data-index="{{ $index }}"
                                     data-id="{{ $temuan->Id_Temuan }}"
+                                    data-group-items="{{ json_encode($groupItemsData) }}"
                                     data-nama-penemu="{{ $temuan->nik_penemu ? ($temuan->nik_penemu_name ?? $temuan->nik_penemu) : ($temuan->user && $temuan->user->Id_Type_User == 1 ? $temuan->user->Name_User ?? '-' : $temuan->member->nama ?? '-') }}"
                                     data-foto-temuan="{{ $temuan->Path_Temuan }}"
                                     data-desc-temuan="{{ $temuan->Desc_Temuan }}"
@@ -212,7 +261,7 @@
 
 <!-- ========== View Temuan Modal ========== -->
 <div class="modal fade" id="viewTemuanModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl"
+    <div class="modal-dialog modal-xl modal-dialog-scrollable"
         style="width: 100vw;max-width: none;height: 100%;margin-left: 10px;margin-right: 10px;">
         <div class="modal-content">
             <div class="modal-header px-5 d-flex justify-content-between align-items-center">
@@ -227,7 +276,7 @@
             </div>
             <div class="modal-body">
                 <div class="row mb-3">
-                    <div class="col-md-6">
+                    <div class="col-md-6" id="singlePenemuWrap">
                         <div class="mb-0">
                             <label class="form-label">Penemu :</label>
                             <span id="modalNamaPenemu" class="fw-bold text-primary"></span>
@@ -259,19 +308,22 @@
                 <!-- Foto Temuan -->
                 <div class="row mb-3">
                     <div class="col-md-6">
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label">Foto Temuan</label>
-                                <div>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary me-1"
-                                        onclick="rotateImage('modalFotoTemuan', -90)">↺</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary"
-                                        onclick="rotateImage('modalFotoTemuan', 90)">↻</button>
+                        <div id="groupTemuanList" class="d-none" style="max-height: 65vh; overflow-y: auto; padding-right: 4px;"></div>
+                        <div id="singleTemuanLeft">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label">Foto Temuan</label>
+                                    <div>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary me-1"
+                                            onclick="rotateImage('modalFotoTemuan', -90)">↺</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            onclick="rotateImage('modalFotoTemuan', 90)">↻</button>
+                                    </div>
                                 </div>
+                                <img id="modalFotoTemuan" src="" alt="Foto Temuan"
+                                    class="img-fluid rounded rotateable"
+                                    style="max-height:500px; transition: transform 0.3s;">
                             </div>
-                            <img id="modalFotoTemuan" src="" alt="Foto Temuan"
-                                class="img-fluid rounded rotateable"
-                                style="max-height:500px; transition: transform 0.3s;">
                         </div>
                     </div>
 
@@ -296,7 +348,7 @@
 
                 <!-- Deskripsi -->
                 <div class="row">
-                    <div class="col-md-6">
+                    <div class="col-md-6" id="singleDescTemuanWrap">
                         <div class="mb-1">
                             <label class="form-label">Temuan :</label>
                             <p id="modalDescTemuan"></p>
@@ -953,6 +1005,38 @@
 
         function loadTemuanData(btn) {
             const id = btn.dataset.id;
+            const groupListEl = document.getElementById('groupTemuanList');
+            const singleLeftEl = document.getElementById('singleTemuanLeft');
+            const singlePenemuWrap = document.getElementById('singlePenemuWrap');
+            const singleDescTemuanWrap = document.getElementById('singleDescTemuanWrap');
+            if (groupListEl) {
+                let groupItems = [];
+                try {
+                    groupItems = JSON.parse(btn.dataset.groupItems || '[]');
+                } catch (e) {}
+                if (groupItems.length > 1) {
+                    groupListEl.innerHTML = groupItems.map(item => `
+                        <div class="border rounded p-2 mb-3 bg-white shadow-sm">
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="badge bg-primary me-2">${item.number}</span>
+                                <span class="fw-bold text-primary small">${item.penemu}</span>
+                            </div>
+                            ${item.foto ? `<img src="${item.foto}" class="img-fluid rounded mb-2" style="max-height: 250px; width: 100%; object-fit: contain;">` : ''}
+                            <div class="small text-dark">${item.desc || '-'}</div>
+                        </div>
+                    `).join('');
+                    groupListEl.classList.remove('d-none');
+                    if (singleLeftEl) singleLeftEl.classList.add('d-none');
+                    if (singlePenemuWrap) singlePenemuWrap.classList.add('invisible');
+                    if (singleDescTemuanWrap) singleDescTemuanWrap.classList.add('invisible');
+                } else {
+                    groupListEl.innerHTML = '';
+                    groupListEl.classList.add('d-none');
+                    if (singleLeftEl) singleLeftEl.classList.remove('d-none');
+                    if (singlePenemuWrap) singlePenemuWrap.classList.remove('invisible');
+                    if (singleDescTemuanWrap) singleDescTemuanWrap.classList.remove('invisible');
+                }
+            }
             if (typeof window.applyRotationFromState === 'function') {
                 window.applyRotationFromState(id);
             }
@@ -1245,9 +1329,10 @@
         var table;
         if ($.fn.DataTable.isDataTable('#example')) {
             table = $('#example').DataTable();
-            table.page.len(100).draw();
+            table.order([]).page.len(100).draw();
         } else {
             table = $('#example').DataTable({
+                order: [],
                 pageLength: 100,
                 lengthMenu: [
                     [10, 25, 50, 100, -1],
@@ -1352,5 +1437,102 @@
     document.getElementById('viewTemuanModal').addEventListener('show.bs.modal', function(event) {
         // Handled by loadTemuanData
     });
+
+    // === Pengelompokan Temuan ===
+    (function() {
+        const bar = document.createElement('div');
+        bar.id = 'groupActionBar';
+        bar.className = 'position-fixed bottom-0 start-50 translate-middle-x mb-3 px-4 py-2 bg-dark text-white rounded-pill shadow-lg d-none align-items-center gap-3';
+        bar.style.zIndex = '1060';
+        bar.innerHTML = `
+            <span id="selectedCountText" class="small fw-bold">0 temuan dipilih</span>
+            <button type="button" id="btnGroupSelected" class="btn btn-sm btn-primary rounded-pill">
+                <i class="fas fa-object-group me-1"></i> Gabungkan Kelompok
+            </button>
+            <button type="button" id="btnCancelGroup" class="btn btn-sm btn-outline-light rounded-pill">Batal</button>
+        `;
+        document.body.appendChild(bar);
+
+        function updateBar() {
+            const checked = document.querySelectorAll('.temuan-checkbox:checked');
+            if (checked.length >= 2) {
+                document.getElementById('selectedCountText').textContent = checked.length + ' temuan dipilih';
+                bar.classList.remove('d-none');
+                bar.classList.add('d-flex');
+            } else {
+                bar.classList.add('d-none');
+                bar.classList.remove('d-flex');
+            }
+        }
+
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('temuan-checkbox')) {
+                e.target.closest('tr').classList.toggle('table-warning', e.target.checked);
+                updateBar();
+            }
+            if (e.target.id === 'selectAllTemuan') {
+                document.querySelectorAll('.temuan-checkbox').forEach(cb => {
+                    cb.checked = e.target.checked;
+                    cb.closest('tr').classList.toggle('table-warning', cb.checked);
+                });
+                updateBar();
+            }
+        });
+
+        document.getElementById('btnCancelGroup').addEventListener('click', function() {
+            document.querySelectorAll('.temuan-checkbox').forEach(cb => {
+                cb.checked = false;
+                cb.closest('tr').classList.remove('table-warning');
+            });
+            const selectAll = document.getElementById('selectAllTemuan');
+            if (selectAll) selectAll.checked = false;
+            updateBar();
+        });
+
+        document.getElementById('btnGroupSelected').addEventListener('click', function() {
+            const ids = Array.from(document.querySelectorAll('.temuan-checkbox:checked')).map(cb => cb.value);
+            if (ids.length < 2) return;
+
+            fetch(`{{ route('temuan.group', $patrol->Id_Patrol) }}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ temuan_ids: ids })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Gagal mengelompokkan temuan.');
+                }
+            });
+        });
+
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.ungroup-btn');
+            if (!btn) return;
+            const id = btn.dataset.id;
+            if (!confirm('Pisahkan temuan ini dari kelompoknya?')) return;
+
+            fetch(`{{ url('temuan') }}/${id}/ungroup`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Gagal memisahkan temuan.');
+                }
+            });
+        });
+    })();
 </script>
 @endsection

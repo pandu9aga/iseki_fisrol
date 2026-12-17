@@ -93,13 +93,15 @@ Route::middleware(AdminMiddleware::class)->group(function () {
     Route::put('/temuan/{id}/status', [TemuanController::class, 'updateStatus'])->name('temuan.updateStatus');
     Route::get('/temuan/export/{id}', [TemuanController::class, 'exportToPPT'])->name('temuan.export');
     Route::put('/temuan/{id}/rotate', [TemuanController::class, 'updateRotation'])->name('temuan.rotate');
+    Route::post('/temuan/{id}/group', [TemuanController::class, 'groupTemuans'])->name('temuan.group');
+    Route::post('/temuan/{id}/ungroup', [TemuanController::class, 'ungroupTemuan'])->name('temuan.ungroup');
 
     // Employee Search (AJAX)
     Route::get('/admin/employee/search', [TemuanController::class, 'searchEmployee'])->name('admin.employee.search');
     Route::get('/admin/employee/validate', [TemuanController::class, 'validateNik'])->name('admin.employee.validate');
 
     // Route::get('/nilai', [NilaiController::class, 'index'])->name('nilai.index');
-    Route::get('/nilai/{id}', [NilaiController::class, 'index'])->name('nilai.index');
+    Route::get('/nilai/{id?}', [NilaiController::class, 'index'])->name('nilai.index');
     Route::post('/nilai/{id}', [NilaiController::class, 'store'])->name('nilai.store');
 
     Route::get('/average/{patrolId}', [AverageController::class, 'index'])->name('average.index');
@@ -150,8 +152,7 @@ Route::middleware(AuthMiddleware::class)->group(function () {
     Route::post('/user_temuan/{id}', [UserTemuanController::class, 'store'])->name('user_temuan.store');
     Route::put('/user_temuan/{id}', [UserTemuanController::class, 'update'])->name('user_temuan.update');
     Route::delete('/user_temuan/{id}', [UserTemuanController::class, 'destroy'])->name('user_temuan.destroy');
-    Route::put('/user_temuan/{id}', [UserTemuanController::class, 'update'])->name('user_temuan.update');
-    Route::get('/user_temuan/{id}', [UserTemuanController::class, 'index'])->name('user_temuan.index');
+    Route::put('/user_temuan/{id}/rotate', [UserTemuanController::class, 'updateRotation'])->name('user_temuan.rotate');
 
     // Route::get('/user_nilai', [UserNilaiController::class, 'index'])->name('user_nilai.index');
     // Route::get('/user_nilai/{id}', [UserNilaiController::class, 'index'])->name('user_nilai.index');
@@ -171,4 +172,5 @@ Route::middleware(AuthMiddleware::class)->group(function () {
     Route::post('/user_daily_temuan/{id}', [UserDailyTemuanController::class, 'store'])->name('user_daily_temuan.store');
     Route::put('/user_daily_temuan/{id}', [UserDailyTemuanController::class, 'update'])->name('user_daily_temuan.update');
     Route::delete('/user_daily_temuan/{id}', [UserDailyTemuanController::class, 'destroy'])->name('user_daily_temuan.destroy');
+    Route::put('/user_daily_temuan/{id}/rotate', [UserDailyTemuanController::class, 'updateRotation'])->name('user_daily_temuan.rotate');
 });
