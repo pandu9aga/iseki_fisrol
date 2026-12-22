@@ -72,7 +72,7 @@
                         @endphp
                         <tr class="{{ $temuan->Status_Temuan == 'Done' ? 'done-row' : '' }}">
                             <td>
-                                <input type="checkbox" class="temuan-checkbox" value="{{ $group->pluck('Id_Temuan')->implode(',') }}">
+                                <input type="checkbox" class="temuan-checkbox" autocomplete="off" value="{{ $group->pluck('Id_Temuan')->implode(',') }}">
                             </td>
                             <td>
                                 @if ($isGroup)
@@ -1453,6 +1453,12 @@
         `;
         document.body.appendChild(bar);
 
+        // Pastikan semua checkbox tidak tercentang saat halaman dimuat
+        document.querySelectorAll('.temuan-checkbox').forEach(cb => {
+            cb.checked = false;
+            cb.closest('tr')?.classList.remove('table-warning');
+        });
+
         function updateBar() {
             const checked = document.querySelectorAll('.temuan-checkbox:checked');
             if (checked.length >= 2) {
@@ -1504,6 +1510,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    document.querySelectorAll('.temuan-checkbox').forEach(cb => cb.checked = false);
                     location.reload();
                 } else {
                     alert(data.message || 'Gagal mengelompokkan temuan.');
@@ -1527,6 +1534,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
+                    document.querySelectorAll('.temuan-checkbox').forEach(cb => cb.checked = false);
                     location.reload();
                 } else {
                     alert(data.message || 'Gagal memisahkan temuan.');

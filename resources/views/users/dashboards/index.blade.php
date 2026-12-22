@@ -63,7 +63,7 @@
 @endsection
 
 @section('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('assets/js/chart.umd.min.js') }}"></script>
 <script>
     const ctx = document.getElementById('perbaikanChart').getContext('2d');
     const perbaikanChart = new Chart(ctx, {
